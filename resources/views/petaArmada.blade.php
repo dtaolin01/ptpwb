@@ -29,6 +29,17 @@
             display: flex; align-items: center; justify-content: center; font-size: 16px;
             border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35);
         }
+        .titik-ikon { background: none; border: 0; }
+        .titik-ikon div {
+            width: 30px; height: 30px; border-radius: 50%; color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 13px;
+            border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+        }
+        .titik-ikon span {
+            position: absolute; left: 50%; top: 32px; transform: translateX(-50%); white-space: nowrap;
+            font: 700 10px/1.4 Inter, Arial, sans-serif; color: #12285C; background: rgba(255,255,255,.92);
+            border-radius: 5px; padding: 0 5px; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+        }
         .leaflet-tooltip.armada-info { padding: 0; border: 0; border-radius: 12px; box-shadow: 0 8px 24px rgba(18,40,92,.25); white-space: normal; }
         .leaflet-tooltip.armada-info::before { display: none; }
         #peta-armada { height: 62vh; min-height: 380px; position: relative; z-index: 0; }
@@ -44,6 +55,8 @@
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#06316b]"></span>Tanpa pesanan</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-400"></span>Lokasi &gt; 30 menit lalu</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#f0cc1b]"></span>Pabrik</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-gas-pump text-[#d32a26]"></i>SPBU</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-warehouse text-[#1453ae]"></i>Gudang</span>
                 <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · <span class="font-bold text-green-700"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> LIVE</span> tiap 5 detik</span>
             </div>
             <div class="relative">
@@ -196,6 +209,17 @@
 
         function gambarPabrik() {
             lapisan.clearLayers();
+            // Titik penting: SPBU, gudang, dll.
+            (data.titik || []).forEach(function (t) {
+                L.marker([t.lat, t.lng], {
+                    zIndexOffset: -500,
+                    icon: L.divIcon({
+                        className: 'titik-ikon',
+                        html: '<div style="background:' + t.warna + '"><i class="fa-solid ' + esc(t.ikon) + '"></i></div><span>' + esc(t.nama) + '</span>',
+                        iconSize: [30, 30], iconAnchor: [15, 15]
+                    })
+                }).bindTooltip('<b>' + esc(t.nama) + '</b><br>' + esc(t.label), { direction: 'top', offset: [0, -14] }).addTo(lapisan);
+            });
             if (!data.pabrik) return;
             var pb = [data.pabrik.lat, data.pabrik.lng];
             L.circle(pb, { radius: data.pabrik.radius, color: '#1553b5', weight: 2, fillOpacity: 0.08 }).addTo(lapisan);
@@ -304,7 +328,7 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (baru) {
                     if (!baru) return;
-                    var pabrikBerubah = JSON.stringify(baru.pabrik) !== JSON.stringify(data.pabrik);
+                    var pabrikBerubah = JSON.stringify([baru.pabrik, baru.titik]) !== JSON.stringify([data.pabrik, data.titik]);
                     data = baru;
                     if (pabrikBerubah) gambarPabrik();
                     gambar();
