@@ -35,6 +35,10 @@ class Pelacakan
         }
         if ($truckId !== null) {
             $hasil['live_detik'] = Live::detik($truckId);
+            // Nilai Firebase untuk aplikasi supir (supaya HP bisa "dibangunkan" saat admin membuka peta)
+            if ($fcm = Fcm::opsiAplikasi()) {
+                $hasil['fcm'] = $fcm;
+            }
         }
 
         return $hasil;

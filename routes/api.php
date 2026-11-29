@@ -26,6 +26,7 @@ Route::prefix('supir')->controller(SupirApiController::class)->group(function ()
         Route::post('/pesanan/{id}/selesai', 'selesai')->whereNumber('id');
         Route::post('/pesanan/{id}/foto', 'kirimFoto')->whereNumber('id');
         Route::delete('/pesanan/{id}/foto/{foto}', 'hapusFoto')->whereNumber(['id', 'foto']);
+        Route::post('/fcm', 'fcm');
         Route::post('/logout', 'logout');
     });
 });
