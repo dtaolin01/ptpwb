@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{ asset('css/pwb-fleet.css') }}?v={{ filemtime(public_path('css/pwb-fleet.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/pwb-commitment.css') }}?v={{ filemtime(public_path('css/pwb-commitment.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/pwb-hubungi.css') }}?v={{ filemtime(public_path('css/pwb-hubungi.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/pwb-video.css') }}?v={{ filemtime(public_path('css/pwb-video.css')) }}">
 
 @endpush
 
@@ -49,6 +50,7 @@
 </section>
 
 @include('sections.about')
+@include('sections.video-profil')
 @include('sections.services')
 @include('sections.fleet')
 @include('sections.commitment')
