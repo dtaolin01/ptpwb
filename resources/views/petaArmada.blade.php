@@ -228,8 +228,38 @@
             }).bindTooltip('<b>' + esc(data.pabrik.nama) + '</b><br>Radius ' + data.pabrik.radius + ' m', { direction: 'top', offset: [0, -16] }).addTo(lapisan);
         }
 
+        /** Pabrik + titik penting (SPBU, gudang): ikut dihitung saat peta dipusatkan. */
+        function semuaTitikTetap() {
+            var t = data.pabrik ? [[data.pabrik.lat, data.pabrik.lng]] : [];
+            (data.titik || []).forEach(function (p) { t.push([p.lat, p.lng]); });
+            return t;
+        }
+
+        /** Tombol "Lihat semua": tampilkan semua truk, pabrik, dan titik penting sekaligus. */
+        function lihatSemua() {
+            var t = semuaTitikTetap();
+            data.truk.forEach(function (k) { if (k.lat !== null) t.push([k.lat, k.lng]); });
+            if (t.length > 1) map.fitBounds(L.latLngBounds(t), { padding: [50, 50], maxZoom: 14 });
+            else if (t.length === 1) map.setView(t[0], 13);
+        }
+
+        var TombolSemua = L.Control.extend({
+            options: { position: 'topright' },
+            onAdd: function () {
+                var b = L.DomUtil.create('button', 'leaflet-bar');
+                b.type = 'button';
+                b.title = 'Lihat semua truk & titik';
+                b.innerHTML = '<i class="fa-solid fa-expand"></i> Lihat semua';
+                b.style.cssText = 'background:#fff;padding:6px 10px;font:600 12px Inter,Arial,sans-serif;color:#12285C;cursor:pointer';
+                L.DomEvent.disableClickPropagation(b);
+                L.DomEvent.on(b, 'click', lihatSemua);
+                return b;
+            }
+        });
+        map.addControl(new TombolSemua());
+
         function gambar() {
-            var titik = data.pabrik ? [[data.pabrik.lat, data.pabrik.lng]] : [];
+            var titik = semuaTitikTetap();
             var ada = {};
 
             data.truk.forEach(function (t) {
