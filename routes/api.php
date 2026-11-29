@@ -95,3 +95,7 @@ Route::prefix('admin')->controller(AdminApiController::class)->group(function ()
         Route::delete('/akun/{id}', 'hapusAkun')->whereNumber('id');
     });
 });
+
+// Unggah APK otomatis dari GitHub Actions (token di header X-Deploy-Token)
+Route::post('/deploy/aplikasi', [\App\Http\Controllers\Api\DeployController::class, 'aplikasi'])
+    ->middleware('throttle:20,1');

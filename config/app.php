@@ -21,6 +21,10 @@ return [
     */
     'pemilik' => env('PWB_PEMILIK', 'darrentaolin'),
 
+    // Token untuk GitHub Actions mengunggah APK hasil build otomatis (POST /api/deploy/aplikasi).
+    // Kosong = fitur unggah otomatis mati. Dibuat dengan: sudo bash vps/token-deploy.sh
+    'deploy_token' => env('PWB_DEPLOY_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
