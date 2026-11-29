@@ -33,8 +33,21 @@ esac
 echo "Sistem operasi : $PRETTY_NAME"
 if [ ! -f "$INFO_FILE" ] && { systemctl is-active --quiet lsws 2>/dev/null || systemctl is-active --quiet apache2 2>/dev/null || [ -d /home/clp ] || [ -d /usr/local/CyberCP ]; }; then
     kuning "Terdeteksi panel / web server lain (CloudPanel, CyberPanel, OpenLiteSpeed atau Apache)."
-    kuning "Skrip ini untuk VPS polos. Sebaiknya pasang ulang OS di hPanel dengan template 'Ubuntu 24.04' biasa."
+    kuning "Skrip ini memakai Nginx sendiri dan bisa bentrok dengan panel tersebut. JANGAN pasang ulang OS bila VPS berisi data lain — tanyakan dulu."
     read -r -p "Tetap lanjut? (ketik YA): " LANJUT; [ "$LANJUT" = "YA" ] || gagal "Dibatalkan."
+fi
+
+hijau "Memeriksa aplikasi lain yang sudah ada di VPS"
+# Port TCP yang sedang menerima koneksi dari luar (bukan hanya 127.0.0.1) — dipertahankan di firewall
+PORT_LAIN="$(ss -Hltn 2>/dev/null | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|::1)' | sed -E 's/.*:([0-9]+)$/\1/' | sort -un | grep -vxE '22|80|443' | tr '\n' ' ' || true)"
+if systemctl list-units --type=service --state=running 2>/dev/null | grep -q postgresql; then
+    kuning "PostgreSQL sedang berjalan (mis. database POS). TIDAK akan diubah / di-restart oleh skrip ini."
+fi
+if [ -n "$PORT_LAIN" ]; then
+    kuning "Port lain yang sedang dipakai dari luar: $PORT_LAIN → tetap dibuka di firewall."
+fi
+if ls /etc/nginx/sites-enabled/* >/dev/null 2>&1 && ls /etc/nginx/sites-enabled/ | grep -vqxE 'default|ptpwb'; then
+    kuning "Nginx sudah melayani situs lain: $(ls /etc/nginx/sites-enabled | grep -vxE 'default|ptpwb' | tr '\n' ' ') → tidak diubah."
 fi
 
 DOMAIN_LAMA="$(get_env "$INFO_FILE" DOMAIN || true)"
@@ -48,10 +61,10 @@ IP_VPS="$(curl -fsS4 --max-time 10 https://api.ipify.org || hostname -I | awk '{
 echo "Domain : $DOMAIN   |   IP VPS : $IP_VPS"
 
 # ---------------------------------------------------------------------------
-hijau "Memperbarui sistem & memasang paket dasar"
+hijau "Memasang paket dasar"
+# Sengaja TANPA "apt upgrade": layanan lain di VPS ini (mis. PostgreSQL POS) tidak ikut diperbarui / di-restart.
 apt-get update -y
-apt-get upgrade -y
-apt-get install -y ca-certificates curl gnupg lsb-release software-properties-common apt-transport-https \
+apt-get install -y --no-upgrade ca-certificates curl gnupg lsb-release software-properties-common apt-transport-https \
     unzip zip git rsync cron ufw fail2ban dnsutils acl
 
 hijau "Menambahkan sumber PHP $PHP_VER"
@@ -66,7 +79,7 @@ if ! apt-cache policy "php${PHP_VER}-fpm" 2>/dev/null | grep -q Candidate: || ap
 fi
 
 hijau "Memasang Nginx, PHP $PHP_VER, MariaDB, Certbot"
-apt-get install -y nginx mariadb-server certbot python3-certbot-nginx \
+apt-get install -y --no-upgrade nginx mariadb-server certbot python3-certbot-nginx \
     "php${PHP_VER}-fpm" "php${PHP_VER}-cli" "php${PHP_VER}-mysql" "php${PHP_VER}-mbstring" "php${PHP_VER}-xml" \
     "php${PHP_VER}-curl" "php${PHP_VER}-zip" "php${PHP_VER}-gd" "php${PHP_VER}-intl" "php${PHP_VER}-bcmath" \
     "php${PHP_VER}-readline" "php${PHP_VER}-opcache" "php${PHP_VER}-sqlite3"
@@ -106,7 +119,7 @@ EOF
 done
 # Kolam PHP-FPM untuk VPS 2 core / 8 GB: banyak HP supir mengirim lokasi bersamaan
 POOL="/etc/php/${PHP_VER}/fpm/pool.d/www.conf"
-sed -i -E 's/^;?pm = .*/pm = dynamic/; s/^;?pm.max_children = .*/pm.max_children = 40/; s/^;?pm.start_servers = .*/pm.start_servers = 8/; s/^;?pm.min_spare_servers = .*/pm.min_spare_servers = 4/; s/^;?pm.max_spare_servers = .*/pm.max_spare_servers = 12/; s/^;?pm.max_requests = .*/pm.max_requests = 1000/' "$POOL"
+sed -i -E 's/^;?pm = .*/pm = dynamic/; s/^;?pm.max_children = .*/pm.max_children = 30/; s/^;?pm.start_servers = .*/pm.start_servers = 8/; s/^;?pm.min_spare_servers = .*/pm.min_spare_servers = 4/; s/^;?pm.max_spare_servers = .*/pm.max_spare_servers = 12/; s/^;?pm.max_requests = .*/pm.max_requests = 1000/' "$POOL"
 systemctl enable --now "php${PHP_VER}-fpm"
 systemctl restart "php${PHP_VER}-fpm"
 
@@ -116,7 +129,7 @@ cat > /etc/mysql/mariadb.conf.d/99-pwb.cnf <<'EOF'
 [mysqld]
 character-set-server = utf8mb4
 collation-server = utf8mb4_unicode_ci
-innodb_buffer_pool_size = 1G
+innodb_buffer_pool_size = 512M
 max_connections = 200
 bind-address = 127.0.0.1
 EOF
@@ -199,12 +212,19 @@ artisan optimize
 # ---------------------------------------------------------------------------
 hijau "Nginx"
 SOCK="/run/php/php${PHP_VER}-fpm.sock"
+# Jadi situs bawaan (bisa dibuka lewat IP) hanya kalau belum ada situs lain di Nginx
+if ls /etc/nginx/sites-enabled/ 2>/dev/null | grep -vqxE 'default|ptpwb'; then
+    DEFAULT_SERVER=""; NAMA_IP=" $IP_VPS"
+else
+    DEFAULT_SERVER=" default_server"; NAMA_IP=" _"
+    rm -f /etc/nginx/sites-enabled/default
+fi
 cat > /etc/nginx/sites-available/ptpwb <<EOF
 # Website PT Putra Wijaya Berjaya (Laravel)
 server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
-    server_name $DOMAIN www.$DOMAIN _;
+    listen 80$DEFAULT_SERVER;
+    listen [::]:80$DEFAULT_SERVER;
+    server_name $DOMAIN www.$DOMAIN$NAMA_IP;
     root $APP_DIR/public;
     index index.php;
     charset utf-8;
@@ -247,7 +267,6 @@ server {
 }
 EOF
 ln -sf /etc/nginx/sites-available/ptpwb /etc/nginx/sites-enabled/ptpwb
-rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx
@@ -276,7 +295,17 @@ install -m 755 "$APP_DIR/vps/perbarui.sh" /usr/local/bin/pwb-perbarui
 hijau "Firewall & perlindungan SSH"
 ufw allow OpenSSH >/dev/null
 ufw allow 'Nginx Full' >/dev/null
-ufw --force enable >/dev/null
+if ufw status | grep -q "Status: active"; then
+    echo "Firewall sudah aktif: aturan lama dipertahankan, hanya web (80/443) yang ditambahkan."
+else
+    # Firewall belum aktif → port yang sedang dipakai aplikasi lain dibuka dulu supaya tidak terputus
+    for p in $PORT_LAIN; do
+        ufw allow "$p/tcp" >/dev/null
+        echo "  port $p/tcp dibuka (dipakai aplikasi lain, mis. PostgreSQL POS)"
+    done
+    ufw --force enable >/dev/null
+fi
+ufw status | sed 's/^/  /'
 systemctl enable --now fail2ban >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
