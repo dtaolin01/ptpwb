@@ -3,6 +3,7 @@
 #    sudo pwb-perbarui
 set -euo pipefail
 APP_DIR="${APP_DIR:-/var/www/ptpwb}"
+PHP_VER="${PHP_VER:-$(grep -E '^PHP_VER=' /root/pwb-info.txt 2>/dev/null | cut -d= -f2)}"
 PHP_VER="${PHP_VER:-8.4}"
 [ "$(id -u)" -eq 0 ] || { echo "Jalankan: sudo pwb-perbarui" >&2; exit 1; }
 

@@ -3,8 +3,12 @@
 
 APP_DIR="${APP_DIR:-/var/www/ptpwb}"
 REPO_URL="${REPO_URL:-https://github.com/dtaolin01/ptpwb.git}"
-PHP_VER="${PHP_VER:-8.4}"
 INFO_FILE="/root/pwb-info.txt"
+# Versi PHP yang dipilih pasang.sh (8.4 / 8.5 ...) tersimpan di INFO_FILE
+if [ -z "${PHP_VER:-}" ] && [ -f "$INFO_FILE" ]; then
+    PHP_VER="$(grep -E '^PHP_VER=' "$INFO_FILE" | cut -d= -f2)"
+fi
+PHP_VER="${PHP_VER:-8.4}"
 
 hijau() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 kuning() { printf '\033[1;33m%s\033[0m\n' "$*"; }

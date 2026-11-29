@@ -67,8 +67,26 @@ apt-get update -y
 apt-get install -y --no-upgrade ca-certificates curl gnupg lsb-release software-properties-common apt-transport-https \
     unzip zip git rsync cron ufw fail2ban dnsutils acl
 
-hijau "Menambahkan sumber PHP $PHP_VER"
-if ! apt-cache policy "php${PHP_VER}-fpm" 2>/dev/null | grep -q Candidate: || apt-cache policy "php${PHP_VER}-fpm" | grep -q "Candidate: (none)"; then
+hijau "Memilih versi PHP"
+# Website butuh PHP 8.4 ke atas. Pakai PHP bawaan OS bila sudah cukup baru (mis. Ubuntu 26.04 = PHP 8.5),
+# kalau belum (Ubuntu 22.04/24.04, Debian 12) tambahkan sumber PHP 8.4.
+versi_bawaan() {
+    apt-cache depends php-fpm 2>/dev/null | grep -oE 'php[0-9]+\.[0-9]+-fpm' | head -n1 | grep -oE '[0-9]+\.[0-9]+' || true
+}
+# Ubuntu baru (26.04 dst.): sumber ondrej/php sudah dibekukan & tidak punya paket → hapus bila sempat ditambahkan
+if [ "$ID" = "ubuntu" ] && ! printf '%s\n' jammy noble | grep -qx "$VERSION_CODENAME"; then
+    if ls /etc/apt/sources.list.d/ 2>/dev/null | grep -qi ondrej; then
+        add-apt-repository -y --remove ppa:ondrej/php >/dev/null 2>&1 || rm -f /etc/apt/sources.list.d/*ondrej*
+        apt-get update -y
+    fi
+fi
+BAWAAN="$(versi_bawaan)"
+if [ -n "$BAWAAN" ] && printf '%s\n8.4\n' "$BAWAAN" | sort -V | head -n1 | grep -qx 8.4; then
+    PHP_VER="$BAWAAN"
+    echo "Memakai PHP $PHP_VER bawaan $PRETTY_NAME"
+else
+    PHP_VER=8.4
+    echo "PHP bawaan (${BAWAAN:-tidak ada}) terlalu lama -> menambahkan sumber PHP 8.4"
     if [ "$ID" = "ubuntu" ]; then
         add-apt-repository -y ppa:ondrej/php
     else
@@ -77,14 +95,18 @@ if ! apt-cache policy "php${PHP_VER}-fpm" 2>/dev/null | grep -q Candidate: || ap
     fi
     apt-get update -y
 fi
+apt-cache show "php${PHP_VER}-fpm" >/dev/null 2>&1 || gagal "Paket php${PHP_VER}-fpm tidak tersedia di $PRETTY_NAME."
 
 hijau "Memasang Nginx, PHP $PHP_VER, MariaDB, Certbot"
 apt-get install -y --no-upgrade nginx mariadb-server certbot python3-certbot-nginx \
     "php${PHP_VER}-fpm" "php${PHP_VER}-cli" "php${PHP_VER}-mysql" "php${PHP_VER}-mbstring" "php${PHP_VER}-xml" \
     "php${PHP_VER}-curl" "php${PHP_VER}-zip" "php${PHP_VER}-gd" "php${PHP_VER}-intl" "php${PHP_VER}-bcmath" \
-    "php${PHP_VER}-readline" "php${PHP_VER}-opcache" "php${PHP_VER}-sqlite3"
-# exif tidak selalu paket terpisah (sering sudah bawaan php-common)
-apt-get install -y "php${PHP_VER}-exif" 2>/dev/null || true
+    "php${PHP_VER}-readline" "php${PHP_VER}-sqlite3"
+# opcache & exif: di sebagian versi sudah bawaan php-common (bukan paket terpisah)
+for ext in opcache exif; do
+    if apt-cache show "php${PHP_VER}-$ext" >/dev/null 2>&1; then apt-get install -y --no-upgrade "php${PHP_VER}-$ext" || true; fi
+done
+php -m | grep -qi '^gd$' || gagal "Ekstensi PHP gd tidak terpasang."
 update-alternatives --set php "/usr/bin/php${PHP_VER}" 2>/dev/null || true
 
 hijau "Memasang Composer"
@@ -155,6 +177,7 @@ IP_VPS=$IP_VPS
 DB_NAME=$DB_NAME
 DB_USER=$DB_USER
 DB_PASS=$DB_PASS
+PHP_VER=$PHP_VER
 EOF
 chmod 600 "$INFO_FILE"
 
