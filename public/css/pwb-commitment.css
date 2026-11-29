@@ -102,3 +102,9 @@
 @media (max-width: 600px) {
     .pwb-commit-grid { grid-template-columns: 1fr; }
 }
+
+.pwb-commit-icon svg {
+    width: 52%;
+    height: 52%;
+    color: #1453ae;
+}

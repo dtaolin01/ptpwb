@@ -7,6 +7,30 @@
 @endpush
 
 @section('content')
+@php
+    // ikon keunggulan berdasarkan kata kunci judul (data dari tabel services)
+    $ikonFitur = function ($judul) {
+        $j = strtolower($judul);
+        return match (true) {
+            str_contains($j, 'rawat')     => 'kunci',
+            str_contains($j, 'waktu')     => 'jam',
+            str_contains($j, 'pengemudi') || str_contains($j, 'supir') => 'setir',
+            str_contains($j, 'kapasitas') => 'timbangan',
+            str_contains($j, 'aman')      => 'perisai',
+            str_contains($j, 'lacak') || str_contains($j, 'tracking') => 'lacak',
+            default                       => 'truk',
+        };
+    };
+    // jenis truk untuk ilustrasi armada: ps / enam / tronton
+    $jenisTruk = function ($judul) {
+        $j = strtolower($judul);
+        return match (true) {
+            str_contains($j, 'tronton') || str_contains($j, '10') => 'tronton',
+            str_contains($j, '6')                                  => 'enam',
+            default                                                => 'ps',
+        };
+    };
+@endphp
 
 <div class="services-page">
 
@@ -45,7 +69,7 @@
         <div class="features">
             @foreach ($services as $service)
                 <article class="feature-card">
-                    <div class="feature-icon"></div>
+                    <div class="feature-icon">@include('partials.ikon', ['n' => $ikonFitur($service->title)])</div>
                     <h3>{{ $service->title }}</h3>
                     <p>{{ $service->description }}</p>
                 </article>
@@ -63,8 +87,11 @@
                 <article class="fleet-card">
 
                     <div class="fleet-thumb">
-                        @if ($fleet->image)
+                        {{-- Foto khusus per jenis bila admin mengunggahnya; selain itu ilustrasi samping truk --}}
+                        @if ($fleet->image && $fleet->image !== 'services_pwb.png' && file_exists(public_path('images/' . $fleet->image)))
                             <img src="{{ asset('images/' . $fleet->image) }}" alt="{{ $fleet->title }}">
+                        @else
+                            @include('partials.truk-samping', ['jenis' => $jenisTruk($fleet->title)])
                         @endif
                     </div>
 
