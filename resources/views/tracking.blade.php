@@ -55,6 +55,37 @@
         </p>
         @endif
 
+        @if (!$shipment)
+        {{-- Panduan singkat saat belum ada pencarian --}}
+        <div class="pwb-trk-cara">
+            <div class="pwb-trk-cara-item">
+                <span class="pwb-trk-cara-ikon">@include('partials.ikon', ['n' => 'resi'])</span>
+                <div>
+                    <h3>1. Siapkan nomor resi</h3>
+                    <p>Nomor resi tertera di surat jalan atau pesan WhatsApp dari PWB, contoh <strong>PWB-20261117-0001</strong>.</p>
+                </div>
+            </div>
+            <div class="pwb-trk-cara-item">
+                <span class="pwb-trk-cara-ikon">@include('partials.ikon', ['n' => 'cari'])</span>
+                <div>
+                    <h3>2. Ketik &amp; tekan Lacak</h3>
+                    <p>Masukkan nomor resi pada kolom di atas, lalu tekan tombol <strong>Lacak</strong>.</p>
+                </div>
+            </div>
+            <div class="pwb-trk-cara-item">
+                <span class="pwb-trk-cara-ikon">@include('partials.ikon', ['n' => 'peta'])</span>
+                <div>
+                    <h3>3. Pantau posisi truk</h3>
+                    <p>Lihat status, perkiraan tiba, dan lokasi terakhir truk di peta secara langsung.</p>
+                </div>
+            </div>
+        </div>
+        <p class="pwb-trk-bantuan">
+            Belum punya nomor resi atau ada kendala?
+            <a href="https://wa.me/6285218815858" target="_blank" rel="noopener">Hubungi kami via WhatsApp</a>
+        </p>
+        @endif
+
         @if ($shipment)
         <div class="pwb-trk-card">
 

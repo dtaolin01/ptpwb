@@ -38,6 +38,7 @@
                 <h4 class="pwb-footer-heading">Quick Links</h4>
                 <ul class="pwb-footer-list">
                     <li><a href="{{ route('home') }}">Home</a></li>
+                    <li><a href="{{ route('home') }}#tentang">About</a></li>
                     <li><a href="{{ route('services') }}">Services</a></li>
                     <li><a href="{{ route('contact') }}">Contacts</a></li>
                     <li><a href="{{ route('tracking') }}">Tracking</a></li>
@@ -69,6 +70,11 @@
         </div>
 
         <div class="pwb-footer-line"></div>
+
+        <div class="pwb-footer-bottom">
+            <span>&copy; {{ date('Y') }} PT Putra Wijaya Berjaya. Hak cipta dilindungi.</span>
+            <span>Samarinda, Kalimantan Timur</span>
+        </div>
     </div>
 
     {{-- Dekorasi strip warna pojok kanan bawah --}}

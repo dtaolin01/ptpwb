@@ -137,3 +137,9 @@
         grid-template-columns: 1fr;
     }
 }
+
+.pwb-fleet-icon svg {
+    width: 56%;
+    height: 56%;
+    color: #ffffff;
+}

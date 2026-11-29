@@ -236,3 +236,20 @@ body > footer {
     flex: 0 0 auto;
     margin-top: auto;    /* footer terdorong ke dasar layar */
 }
+
+/* ----- Baris hak cipta ----- */
+.pwb-footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    margin-right: clamp(0px, 8vw, 120px);
+    padding: 18px 0 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: rgba(255, 255, 255, .7);
+}
+
+@media (max-width: 768px) {
+    .pwb-footer-bottom { margin-right: 0; flex-direction: column; }
+}

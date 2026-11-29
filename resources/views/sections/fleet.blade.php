@@ -1,7 +1,7 @@
 @php
 $fleet = [
 ['title' => 'TRUK PS', 'desc' => 'Lincah untuk pengiriman volume kecil hingga menengah.', 'color' => 'blue'],
-['title' => 'TRUK 6 RODA', 'desc' => 'LSeimbang untuk kapasitas menengah dan akses jalan yang beragam.', 'color' => 'red'],
+['title' => 'TRUK 6 RODA', 'desc' => 'Seimbang untuk kapasitas menengah dan akses jalan yang beragam.', 'color' => 'red'],
 ['title' => 'TRONTON', 'desc' => 'Kapasitas besar untuk kebutuhan proyek skala besar.', 'color' => 'yellow'],
 ];
 @endphp
@@ -32,7 +32,7 @@ $fleet = [
                 <article class="pwb-fleet-card">
                     <div class="pwb-fleet-card-head">
                         <div class="pwb-fleet-icon pwb-fleet-icon--{{ $item['color'] }}">
-                            <img src="{{ asset('images/icons/truck.png') }}" alt="">
+                            @include('partials.ikon', ['n' => 'truk'])
                         </div>
                         <h3 class="pwb-fleet-card-title pwb-fleet-card-title--{{ $item['color'] }}">{{ $item['title'] }}</h3>
                     </div>
