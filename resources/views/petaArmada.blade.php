@@ -55,12 +55,28 @@
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#06316b]"></span>Tanpa pesanan</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-400"></span>Lokasi &gt; 30 menit lalu</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#f0cc1b]"></span>Pabrik</span>
-                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-gas-pump text-[#d32a26]"></i>SPBU</span>
-                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-warehouse text-[#1453ae]"></i>Gudang</span>
                 <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · <span class="font-bold text-green-700"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> LIVE</span> tiap 5 detik</span>
             </div>
+            {{-- Tombol titik penting: ketuk → peta menuju titik itu & tampil truk yang sedang di sana --}}
+            <div id="chip-titik" class="mb-3 flex flex-wrap gap-2"></div>
+
             <div class="relative">
                 <div id="peta-armada" class="overflow-hidden rounded-lg"></div>
+
+                {{-- Panel truk di titik penting (SPBU, gudang) --}}
+                <div id="panel-titik" class="absolute inset-x-2 top-2 z-[600] hidden max-h-[70%] overflow-hidden rounded-xl bg-white shadow-2xl sm:left-14 sm:right-auto sm:w-80">
+                    <div class="flex items-center gap-3 border-b border-pwb-line px-4 py-3">
+                        <span data-ikon class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"></span>
+                        <div class="min-w-0 flex-1">
+                            <p data-nama class="truncate font-bold text-pwb-navy"></p>
+                            <p data-jumlah class="text-xs text-slate-500"></p>
+                        </div>
+                        <button type="button" data-tutup aria-label="Tutup" class="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <ul data-isi class="max-h-72 divide-y divide-pwb-line overflow-y-auto"></ul>
+                </div>
 
                 {{-- Panel info untuk layar HP (muncul saat ikon truk diketuk) --}}
                 <div id="info-hp" class="absolute inset-x-2 bottom-2 z-[500] hidden rounded-xl bg-white shadow-2xl">
@@ -218,7 +234,10 @@
                         html: '<div style="background:' + t.warna + '"><i class="fa-solid ' + esc(t.ikon) + '"></i></div><span>' + esc(t.nama) + '</span>',
                         iconSize: [30, 30], iconAnchor: [15, 15]
                     })
-                }).bindTooltip('<b>' + esc(t.nama) + '</b><br>' + esc(t.label), { direction: 'top', offset: [0, -14] }).addTo(lapisan);
+                }).bindTooltip('<b>' + esc(t.nama) + '</b><br>' + t.truk.length + ' truk di sini', { direction: 'top', offset: [0, -14] })
+                  .on('click', function (e) { L.DomEvent.stopPropagation(e); pilihTitik(t.id); })
+                  .addTo(lapisan);
+                L.circle([t.lat, t.lng], { radius: t.radius, color: t.warna, weight: 1.5, dashArray: '4 4', fillOpacity: 0.05, interactive: false }).addTo(lapisan);
             });
             if (!data.pabrik) return;
             var pb = [data.pabrik.lat, data.pabrik.lng];
@@ -227,6 +246,82 @@
                 icon: L.divIcon({ className: 'pabrik-ikon', html: '<div><i class="fa-solid fa-industry"></i></div>', iconSize: [36, 36], iconAnchor: [18, 18] })
             }).bindTooltip('<b>' + esc(data.pabrik.nama) + '</b><br>Radius ' + data.pabrik.radius + ' m', { direction: 'top', offset: [0, -16] }).addTo(lapisan);
         }
+
+        /* ---------- Titik penting: tombol di atas peta + panel "siapa saja di sini" ---------- */
+        var titikDipilih = null;
+        var panelTitik = document.getElementById('panel-titik');
+
+        function cariTitik(id) { return (data.titik || []).filter(function (t) { return t.id === id; })[0]; }
+        function cariTruk(id) { return data.truk.filter(function (t) { return t.id === id; })[0]; }
+
+        function chipTitik() {
+            document.getElementById('chip-titik').innerHTML = (data.titik || []).map(function (t) {
+                var aktif = titikDipilih === t.id;
+                return '<button type="button" data-titik="' + t.id + '" class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition ' +
+                    (aktif ? 'text-white' : 'bg-white text-pwb-navy hover:bg-slate-50') + '" style="border-color:' + t.warna + (aktif ? ';background:' + t.warna : '') + '">' +
+                    '<i class="fa-solid ' + esc(t.ikon) + '" style="color:' + (aktif ? '#fff' : t.warna) + '"></i>' + esc(t.nama) +
+                    '<span class="rounded-full px-1.5 ' + (aktif ? 'bg-white/25' : 'bg-slate-100 text-slate-600') + '">' + t.truk.length + '</span>' +
+                '</button>';
+            }).join('');
+        }
+
+        function isiPanelTitik() {
+            var t = titikDipilih && cariTitik(titikDipilih);
+            if (!t) { panelTitik.classList.add('hidden'); titikDipilih = null; return; }
+            var ik = panelTitik.querySelector('[data-ikon]');
+            ik.style.background = t.warna;
+            ik.innerHTML = '<i class="fa-solid ' + esc(t.ikon) + ' text-sm"></i>';
+            panelTitik.querySelector('[data-nama]').textContent = t.nama;
+            panelTitik.querySelector('[data-jumlah]').textContent = t.truk.length
+                ? t.truk.length + ' truk dalam radius ' + t.radius + ' m'
+                : 'Tidak ada truk dalam radius ' + t.radius + ' m';
+            panelTitik.querySelector('[data-isi]').innerHTML = t.truk.map(function (id) {
+                var k = cariTruk(id);
+                if (!k) return '';
+                var warna = k.lama ? 'bg-slate-400' : (k.pesanan ? 'bg-[#15803d]' : 'bg-[#06316b]');
+                return '<li><button type="button" data-truk="' + k.id + '" class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50">' +
+                    '<span class="mt-1 h-3 w-3 shrink-0 rounded-full ' + warna + '"></span>' +
+                    '<span class="min-w-0 flex-1">' +
+                        '<span class="block font-bold text-pwb-navy">' + esc(k.plat) + ' <span class="font-normal text-slate-500">· ' + esc(k.supir) + '</span></span>' +
+                        '<span class="block truncate text-xs text-slate-600">' + (k.pesanan ? esc(k.pesanan.status) + ' · ' + esc(k.pesanan.rute) : 'Tanpa pesanan') + '</span>' +
+                        '<span class="block text-[11px] text-slate-400">Lokasi ' + esc(k.waktu_relatif) + '</span>' +
+                    '</span></button></li>';
+            }).join('') || '<li class="px-4 py-6 text-center text-sm text-slate-500"><i class="fa-solid fa-truck mb-2 block text-2xl text-slate-300"></i>Belum ada truk di sini.</li>';
+            panelTitik.classList.remove('hidden');
+        }
+
+        function pilihTitik(id) {
+            var t = cariTitik(id);
+            if (!t) return;
+            titikDipilih = id;
+            document.getElementById('info-hp').classList.add('hidden');
+            map.flyTo([t.lat, t.lng], 17, { duration: 0.8 });
+            chipTitik();
+            isiPanelTitik();
+            if (window.innerWidth < 1280) document.getElementById('peta-armada').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function tutupTitik() { titikDipilih = null; panelTitik.classList.add('hidden'); chipTitik(); }
+
+        document.getElementById('chip-titik').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-titik]');
+            if (!b) return;
+            var id = Number(b.getAttribute('data-titik'));
+            if (titikDipilih === id) tutupTitik(); else pilihTitik(id);
+        });
+        panelTitik.querySelector('[data-tutup]').addEventListener('click', tutupTitik);
+        L.DomEvent.disableClickPropagation(panelTitik);
+        L.DomEvent.disableScrollPropagation(panelTitik);
+        panelTitik.querySelector('[data-isi]').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-truk]');
+            if (!b) return;
+            var m = marker[b.getAttribute('data-truk')];
+            var k = cariTruk(Number(b.getAttribute('data-truk')));
+            if (!m || !k) return;
+            panelTitik.classList.add('hidden');
+            map.flyTo(m.getLatLng(), 18, { duration: 0.5 });
+            setTimeout(function () { if (layarKecil()) tampilPanel(k); else m.openTooltip(); }, 550);
+        });
 
         /** Pabrik + titik penting (SPBU, gudang): ikut dihitung saat peta dipusatkan. */
         function semuaTitikTetap() {
@@ -346,6 +441,7 @@
         gambarPabrik();
         gambar();
         daftar();
+        chipTitik();
         setTimeout(function () { map.invalidateSize(); }, 200);
 
         // MODE LIVE: selama halaman ini terbuka, HP supir diminta mengirim lokasi tiap 5 detik
@@ -362,6 +458,8 @@
                     data = baru;
                     if (pabrikBerubah) gambarPabrik();
                     gambar();
+                    chipTitik();
+                    if (titikDipilih) isiPanelTitik();
                     daftar();
                     document.getElementById('jam-update').textContent = baru.diperbarui;
                 })

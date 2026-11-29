@@ -113,9 +113,27 @@ class PetaArmadaController extends Controller
                 'radius' => $atur['radius_pabrik'],
             ] : null,
             // Penanda SPBU, gudang, dll. (diatur di halaman Lokasi Pabrik)
-            'titik'      => \App\Models\TitikPenting::orderBy('nama')->get()->map->keArray()->values(),
+            'titik'      => $this->titikDenganTruk($daftar),
             'truk'       => $daftar,
             'diperbarui' => now()->locale('id')->translatedFormat('H.i.s'),
         ];
+    }
+
+    /**
+     * Titik penting + truk yang posisi terakhirnya di dalam radius titik itu
+     * (urut dari yang lokasinya paling baru).
+     */
+    private function titikDenganTruk($daftar): array
+    {
+        return \App\Models\TitikPenting::orderBy('nama')->get()->map(function ($t) use ($daftar) {
+            $a = $t->keArray();
+            $a['truk'] = $daftar
+                ->filter(fn ($k) => $k['lat'] !== null
+                    && ProgresPengiriman::jarak([$k['lat'], $k['lng']], [$t->lat, $t->lng]) <= $a['radius'])
+                ->sortBy('lama')
+                ->pluck('id')->values()->all();
+
+            return $a;
+        })->values()->all();
     }
 }

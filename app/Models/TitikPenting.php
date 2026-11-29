@@ -13,16 +13,16 @@ class TitikPenting extends Model
 
     protected $casts = ['lat' => 'float', 'lng' => 'float'];
 
-    /** jenis => [label, ikon FontAwesome, warna] */
+    /** jenis => [label, ikon FontAwesome, warna, radius "sedang di sini" (meter)] */
     public const JENIS = [
-        'spbu'    => ['SPBU', 'fa-gas-pump', '#d32a26'],
-        'gudang'  => ['Gudang', 'fa-warehouse', '#1453ae'],
-        'lainnya' => ['Lainnya', 'fa-location-dot', '#7c3aed'],
+        'spbu'    => ['SPBU', 'fa-gas-pump', '#d32a26', 150],
+        'gudang'  => ['Gudang', 'fa-warehouse', '#1453ae', 300],
+        'lainnya' => ['Lainnya', 'fa-location-dot', '#7c3aed', 200],
     ];
 
     public function keArray(): array
     {
-        [$label, $ikon, $warna] = self::JENIS[$this->jenis] ?? self::JENIS['lainnya'];
+        [$label, $ikon, $warna, $radius] = self::JENIS[$this->jenis] ?? self::JENIS['lainnya'];
 
         return [
             'id'    => $this->id,
@@ -30,7 +30,8 @@ class TitikPenting extends Model
             'jenis' => $this->jenis,
             'label' => $label,
             'ikon'  => $ikon,
-            'warna' => $warna,
+            'warna'  => $warna,
+            'radius' => $radius,
             'lat'   => $this->lat,
             'lng'   => $this->lng,
         ];
