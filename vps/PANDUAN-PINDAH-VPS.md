@@ -11,8 +11,17 @@ Lakukan pemindahan akhir (langkah 5–7) di jam sepi, misalnya malam hari.
 
 ## 0. Persiapan (sehari sebelumnya)
 
-1. **VPS memakai OS polos.** hPanel → VPS → *OS & Panel* → pilih **Ubuntu 24.04** (tanpa panel).
-   Kalau VPS sudah berisi panel lain (CloudPanel, CyberPanel, dll.), pasang ulang OS-nya.
+1. **JANGAN pasang ulang OS VPS.** VPS ini juga berisi **database PostgreSQL aplikasi POS NTT**.
+   Pasang ulang OS akan menghapusnya. Skrip ini dibuat untuk berjalan berdampingan dengan POS:
+   - tidak menjalankan `apt upgrade` dan tidak me-restart PostgreSQL;
+   - firewall: aturan lama dipertahankan, port yang sedang dipakai (mis. 5432 PostgreSQL) tetap dibuka;
+   - website PWB memakai database terpisah (MariaDB, hanya dari dalam VPS).
+
+   **Sebelum mulai, backup database POS dulu** (di Terminal VPS):
+   ```bash
+   sudo -u postgres pg_dump -Fc postoko > /root/backup-postoko-$(date +%F).dump
+   ```
+   Kerjakan pemasangan di luar jam buka toko Betun/Kupang.
 2. **Turunkan TTL DNS** supaya perpindahan cepat: hPanel → Domain → *DNS / Nameserver* →
    ubah TTL record **A** untuk `@` dan `www` menjadi **300**.
 3. **Aktifkan SSH di web hosting lama:** hPanel → Website → *Lanjutan* → **Akses SSH** → aktifkan.
@@ -88,6 +97,7 @@ Kalau muncul "belum mengarah ke IP VPS", tunggu beberapa menit lagi lalu ulangi.
 - [ ] Aplikasi Checker & Admin bisa login dan menerima notifikasi.
 - [ ] Menu **WhatsApp Otomatis** → kirim uji coba.
 - [ ] Buka satu surat jalan & foto bukti lama.
+- [ ] **POS NTT tetap jalan:** di Back Office Surabaya klik *Cari* di menu Barang; di server toko cek status sinkron (online).
 
 ## Sesudah pindah
 
