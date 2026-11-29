@@ -1,0 +1,198 @@
+/* ===== SECTION VIDEO PROFIL ===== */
+.pwb-video {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(1200px 600px at 85% 30%, rgba(20, 83, 174, .55), transparent 60%),
+        linear-gradient(135deg, #0b2152 0%, #0f2f73 55%, #12285c 100%);
+    padding: 110px 0;
+    scroll-margin-top: 96px;
+}
+
+/* garis lengkung halus di latar, senada logo PWB */
+.pwb-video::before {
+    content: "";
+    position: absolute;
+    right: -220px;
+    top: -260px;
+    width: 760px;
+    height: 760px;
+    border: 2px solid rgba(255, 255, 255, .07);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.pwb-video-inner {
+    position: relative;
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 0 clamp(24px, 7.8vw, 150px);
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: clamp(40px, 5vw, 96px);
+    align-items: center;
+}
+
+/* ----- Kiri: teks ----- */
+.pwb-label-light {
+    color: #9fc3ff;
+}
+
+.pwb-video-title {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    font-weight: 700;
+    font-size: clamp(40px, 4vw, 76px);
+    line-height: 1;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin: 0 0 26px;
+}
+
+.pwb-video-title span {
+    display: block;
+    color: #f6c915;
+}
+
+.pwb-video-desc {
+    font-family: 'Inter', sans-serif;
+    font-size: clamp(16px, 1.35vw, 24px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, .82);
+    max-width: 640px;
+    margin: 0 0 30px;
+}
+
+.pwb-video-points {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 42px;
+    display: grid;
+    gap: 14px;
+}
+
+.pwb-video-points li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: clamp(15px, 1.15vw, 20px);
+    color: #ffffff;
+}
+
+.pwb-video-points svg {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border-radius: 50%;
+    background: rgba(246, 201, 21, .15);
+    color: #f6c915;
+}
+
+/* ----- Kanan: bingkai HP ----- */
+.pwb-video-frame {
+    display: flex;
+    justify-content: center;
+}
+
+.pwb-video-phone {
+    position: relative;
+    width: min(100%, 360px);
+    aspect-ratio: 9 / 16;
+    padding: 12px;
+    border-radius: 44px;
+    background: #050c1f;
+    box-shadow:
+        0 0 0 2px rgba(255, 255, 255, .12),
+        0 40px 80px rgba(0, 0, 0, .45),
+        0 0 120px rgba(20, 83, 174, .45);
+}
+
+.pwb-video-phone video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 34px;
+    background: #eef3fb;
+}
+
+/* tombol putar besar di tengah (hilang saat video berjalan) */
+.pwb-video-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    border: 0;
+    border-radius: 50%;
+    background: #d32a26;
+    color: #ffffff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 0 rgba(211, 42, 38, .6);
+    animation: pwb-denyut 2s infinite;
+    transition: transform .15s ease, background-color .2s ease, opacity .2s ease;
+}
+
+.pwb-video-play svg {
+    width: 38px;
+    height: 38px;
+    margin-left: 5px;
+}
+
+.pwb-video-play:hover {
+    background: #b9211e;
+    transform: scale(1.06);
+}
+
+.pwb-video-phone.sedang-main .pwb-video-play {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@keyframes pwb-denyut {
+    0%   { box-shadow: 0 0 0 0 rgba(211, 42, 38, .55); }
+    70%  { box-shadow: 0 0 0 22px rgba(211, 42, 38, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(211, 42, 38, 0); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 992px) {
+    .pwb-video {
+        padding: 80px 0;
+    }
+
+    .pwb-video-inner {
+        grid-template-columns: 1fr;
+        gap: 48px;
+    }
+
+    .pwb-video-text {
+        text-align: center;
+    }
+
+    .pwb-video-text .pwb-label {
+        justify-content: center;
+    }
+
+    .pwb-video-desc {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .pwb-video-points {
+        justify-content: center;
+    }
+
+    .pwb-video-phone {
+        width: min(82vw, 340px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pwb-video-play { animation: none; }
+}
