@@ -11,6 +11,7 @@
         ['Checker',       'checker',       'fa-user-check',   ['checker', 'checker.*']],
         ['Update Aplikasi','aplikasi',     'fa-mobile-screen-button', ['aplikasi', 'aplikasi.*']],
         ['WhatsApp Otomatis', 'whatsapp',  'fa-brands fa-whatsapp', ['whatsapp', 'whatsapp.*']],
+        ['Bangunkan HP Supir', 'firebase', 'fa-bell', ['firebase', 'firebase.*']],
         ['Pesan Masuk',   'pesan',         'fa-envelope',     ['pesan', 'pesan.*']],
     ];
 

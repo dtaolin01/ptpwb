@@ -239,6 +239,23 @@ class SupirApiController extends Controller
         return response()->json(['message' => 'Foto dihapus.', 'foto_bukti' => $p->buktiFoto()->get()->map->keArray()->values()]);
     }
 
+    /**
+     * Simpan token Firebase HP ini, supaya HP bisa "dibangunkan" saat admin membuka peta
+     * walau aplikasi tertutup / HP sedang tidur.
+     */
+    public function fcm(Request $request)
+    {
+        $data = $request->validate(['token' => ['required', 'string', 'max:255']]);
+        $token = $request->attributes->get('supir_token');
+
+        // Satu HP = satu token Firebase; lepaskan dari sesi login lama di HP yang sama
+        \App\Models\SupirToken::where('fcm_token', $data['token'])->whereKeyNot($token->id)
+            ->update(['fcm_token' => null, 'fcm_dibangunkan_at' => null]);
+        $token->forceFill(['fcm_token' => $data['token']])->save();
+
+        return response()->json(['message' => 'OK']);
+    }
+
     public function logout(Request $request)
     {
         $request->attributes->get('supir_token')->delete();

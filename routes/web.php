@@ -82,6 +82,12 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
     Route::put('/whatsapp', [WhatsAppController::class, 'update'])->name('whatsapp.update');
     Route::post('/whatsapp/tes', [WhatsAppController::class, 'tes'])->name('whatsapp.tes');
 
+    // Firebase: bangunkan HP supir saat peta dibuka (seperti Life360)
+    Route::get('/bangunkan-hp', [\App\Http\Controllers\FirebaseController::class, 'edit'])->name('firebase');
+    Route::put('/bangunkan-hp', [\App\Http\Controllers\FirebaseController::class, 'update'])->name('firebase.update');
+    Route::post('/bangunkan-hp/tes', [\App\Http\Controllers\FirebaseController::class, 'tes'])->name('firebase.tes');
+    Route::delete('/bangunkan-hp', [\App\Http\Controllers\FirebaseController::class, 'hapus'])->name('firebase.hapus');
+
     Route::get('/peta-armada', [PetaArmadaController::class, 'index'])->name('petaArmada');
     Route::get('/peta-armada/data', [PetaArmadaController::class, 'data'])->name('petaArmada.data');
 
