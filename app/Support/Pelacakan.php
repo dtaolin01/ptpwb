@@ -23,12 +23,18 @@ class Pelacakan
     ];
 
     /** @return array<string,int> */
-    public static function untukAplikasi(): array
+    /**
+     * @param  int|null  $truckId  bila diisi, ikut dikirim live_detik (mode live seperti Life360)
+     */
+    public static function untukAplikasi(?int $truckId = null): array
     {
         $hasil = [];
         foreach (self::NILAI as $kunci => [$bawaan, $min, $maks]) {
             $v = (int) Pengaturan::ambil('lacak_'.$kunci, $bawaan);
             $hasil[$kunci] = max($min, min($maks, $v));
+        }
+        if ($truckId !== null) {
+            $hasil['live_detik'] = Live::detik($truckId);
         }
 
         return $hasil;

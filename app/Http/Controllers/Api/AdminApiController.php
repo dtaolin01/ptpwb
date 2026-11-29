@@ -197,6 +197,8 @@ class AdminApiController extends Controller
 
     public function armada()
     {
+        \App\Support\Live::tandaiSemua();   // peta armada di aplikasi admin terbuka
+
         return response()->json(app(PetaArmadaController::class)->susun());
     }
 
@@ -270,6 +272,7 @@ class AdminApiController extends Controller
 
     public function detailPengiriman(int $id)
     {
+        \App\Support\Live::tandai(\App\Models\Pengiriman::whereKey($id)->value('truck_id'));
         $p = Pengiriman::with(['pelanggan', 'truck.supir', 'events'])->findOrFail($id);
 
         $jejak = LokasiTruk::where('pengiriman_id', $p->id)->orderBy('waktu')->orderBy('id')

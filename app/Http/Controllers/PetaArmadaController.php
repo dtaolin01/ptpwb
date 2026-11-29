@@ -21,12 +21,16 @@ class PetaArmadaController extends Controller
 
     public function index()
     {
+        \App\Support\Live::tandaiSemua();   // ada yang melihat peta → HP supir kirim tiap 5 detik
+
         return view('petaArmada', ['peta' => $this->susun()]);
     }
 
-    /** Dipanggil halaman tiap 60 detik untuk memperbarui posisi truk. */
+    /** Dipanggil halaman tiap 5 detik selama peta terbuka (mode live). */
     public function data()
     {
+        \App\Support\Live::tandaiSemua();
+
         return response()->json($this->susun());
     }
 
@@ -109,7 +113,7 @@ class PetaArmadaController extends Controller
                 'radius' => $atur['radius_pabrik'],
             ] : null,
             'truk'       => $daftar,
-            'diperbarui' => now()->locale('id')->translatedFormat('H.i'),
+            'diperbarui' => now()->locale('id')->translatedFormat('H.i.s'),
         ];
     }
 }
