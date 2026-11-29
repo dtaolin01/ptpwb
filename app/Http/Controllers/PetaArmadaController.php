@@ -112,6 +112,8 @@ class PetaArmadaController extends Controller
                 'lng'    => $pabrik[1],
                 'radius' => $atur['radius_pabrik'],
             ] : null,
+            // Penanda SPBU, gudang, dll. (diatur di halaman Lokasi Pabrik)
+            'titik'      => \App\Models\TitikPenting::orderBy('nama')->get()->map->keArray()->values(),
             'truk'       => $daftar,
             'diperbarui' => now()->locale('id')->translatedFormat('H.i.s'),
         ];

@@ -16,7 +16,11 @@ class PabrikController extends Controller
 {
     public function edit()
     {
-        return view('pabrik', ['pabrik' => Pabrik::data(), 'lacak' => Pelacakan::untukAplikasi()]);
+        return view('pabrik', [
+            'pabrik' => Pabrik::data(),
+            'lacak'  => Pelacakan::untukAplikasi(),
+            'titik'  => \App\Models\TitikPenting::orderBy('nama')->get(),
+        ]);
     }
 
     public function update(Request $request)

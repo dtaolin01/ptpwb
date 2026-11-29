@@ -91,6 +91,56 @@
 
         <button type="submit" class="rounded-lg bg-pwb-blue px-6 py-3 text-sm font-bold text-white hover:bg-blue-700">Simpan</button>
     </form>
+
+    {{-- Titik penting di Peta Armada --}}
+    <div id="titik-penting" class="mt-5 scroll-mt-24 rounded-xl border border-pwb-line bg-white p-6">
+        <h2 class="mb-1 font-bold text-pwb-navy"><i class="fa-solid fa-map-pin mr-2"></i>Titik Penting di Peta Armada</h2>
+        <p class="mb-4 text-xs text-slate-500">SPBU langganan, gudang, dan tempat lain yang ingin terlihat di Peta Armada. Hanya penanda (tidak mengubah status pengiriman).</p>
+
+        @if ($titik->isNotEmpty())
+            <div class="mb-5 divide-y divide-pwb-line rounded-lg border border-pwb-line">
+                @foreach ($titik as $t)
+                    @php [$jl, $ji, $jw] = \App\Models\TitikPenting::JENIS[$t->jenis] ?? \App\Models\TitikPenting::JENIS['lainnya']; @endphp
+                    <div class="flex items-center gap-3 px-4 py-3">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white" style="background: {{ $jw }}"><i class="fa-solid {{ $ji }} text-sm"></i></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-pwb-navy">{{ $t->nama }}</p>
+                            <a href="https://www.google.com/maps?q={{ $t->lat }},{{ $t->lng }}" target="_blank" rel="noopener" class="text-xs text-pwb-blue hover:underline">
+                                {{ $jl }} · {{ number_format($t->lat, 5) }}, {{ number_format($t->lng, 5) }} <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                        <form method="POST" action="{{ route('titik.hapus', $t) }}" onsubmit="return confirm('Hapus {{ e($t->nama) }} dari peta?')">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="rounded-lg px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('titik.simpan') }}" class="grid grid-cols-1 gap-4 md:grid-cols-[1fr_160px_2fr_auto] md:items-end">
+            @csrf
+            <div>
+                <label for="titik_nama" class="{{ $label }}">Nama</label>
+                <input id="titik_nama" name="nama" value="{{ old('nama') }}" maxlength="100" placeholder="mis. SPBU KM 36" class="{{ $input }}" required>
+                {!! $err('nama') !!}
+            </div>
+            <div>
+                <label for="titik_jenis" class="{{ $label }}">Jenis</label>
+                <select id="titik_jenis" name="jenis" class="{{ $input }}">
+                    @foreach (\App\Models\TitikPenting::JENIS as $k => [$jl])
+                        <option value="{{ $k }}" @selected(old('jenis') === $k)>{{ $jl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="titik_lokasi" class="{{ $label }}">Link Google Maps atau koordinat</label>
+                <input id="titik_lokasi" name="lokasi" value="{{ old('lokasi') }}" placeholder="https://maps.app.goo.gl/…  atau  -0.5525, 117.1539" class="{{ $input }}" required>
+                {!! $err('lokasi') !!}
+            </div>
+            <button type="submit" class="rounded-lg bg-pwb-blue px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"><i class="fa-solid fa-plus mr-1"></i>Tambah</button>
+        </form>
+    </div>
 @endsection
 
 @push('scripts')

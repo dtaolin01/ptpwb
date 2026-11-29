@@ -156,6 +156,8 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
     // Lokasi pabrik (tempat muat) + radius deteksi otomatis
     Route::get('/pabrik', [PabrikController::class, 'edit'])->name('pabrik');
     Route::put('/pabrik', [PabrikController::class, 'update'])->name('pabrik.update');
+    Route::post('/pabrik/titik', [\App\Http\Controllers\TitikPentingController::class, 'simpan'])->name('titik.simpan');
+    Route::delete('/pabrik/titik/{titik}', [\App\Http\Controllers\TitikPentingController::class, 'hapus'])->name('titik.hapus');
 
     // Pesan masuk dari form halaman Contact
     Route::controller(PesanController::class)->prefix('pesan')->group(function () {
