@@ -20,7 +20,7 @@ Route::prefix('supir')->controller(SupirApiController::class)->group(function ()
 
     // Batas per jenis aplikasi (bukan dibagi dengan aplikasi lain). Banyak HP operator yang sama memakai IP yang sama,
     // jadi batasnya longgar; aplikasi supir mengirim lokasi ±1x per menit + antrean saat sinyal kembali.
-    Route::middleware([SupirApi::class, 'throttle:600,1,supir-api'])->group(function () {
+    Route::middleware([SupirApi::class, 'throttle:supir-api'])->group(function () {
         Route::get('/pesanan', 'pesanan');
         Route::post('/lokasi', 'lokasi');
         Route::post('/pesanan/{id}/selesai', 'selesai')->whereNumber('id');

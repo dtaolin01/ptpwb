@@ -44,7 +44,7 @@
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#06316b]"></span>Tanpa pesanan</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-400"></span>Lokasi &gt; 30 menit lalu</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#f0cc1b]"></span>Pabrik</span>
-                <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · otomatis tiap 20 detik</span>
+                <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · <span class="font-bold text-green-700"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> LIVE</span> tiap 5 detik</span>
             </div>
             <div class="relative">
                 <div id="peta-armada" class="overflow-hidden rounded-lg"></div>
@@ -92,8 +92,11 @@
         map.on('click', function () { map.scrollWheelZoom.enable(); });
         map.on('mouseout', function () { map.scrollWheelZoom.disable(); });
 
-        var lapisan = L.layerGroup().addTo(map);
+        var lapisan = L.layerGroup().addTo(map);     // pabrik
+        var lapisanTruk = L.layerGroup().addTo(map); // truk (diperbarui tanpa digambar ulang)
         var marker = {};          // id truk → marker
+        var kunciIkon = {};       // id truk → ringkasan ikon (ganti ikon hanya bila berubah)
+        var DURASI_GERAK = 4500;  // ms: penanda bergerak halus ke posisi baru (≈ jeda pembaruan)
         var sudahDipusatkan = false;
 
         function esc(s) {
@@ -176,32 +179,65 @@
             }
         }
 
-        function gambar() {
-            lapisan.clearLayers();
-            marker = {};
-            var titik = [];
+        // Geser penanda dari posisi lama ke posisi baru secara halus (seperti Life360)
+        function gerakkan(m, tujuan) {
+            var awal = m.getLatLng();
+            if (Math.abs(awal.lat - tujuan[0]) < 1e-7 && Math.abs(awal.lng - tujuan[1]) < 1e-7) return;
+            // Lompatan jauh (mis. data lama baru masuk) → langsung pindah
+            if (map.distance(awal, tujuan) > 5000) { m.setLatLng(tujuan); return; }
+            if (m._animasi) cancelAnimationFrame(m._animasi);
+            var t0 = performance.now();
+            (function langkah(t) {
+                var k = Math.min(1, (t - t0) / DURASI_GERAK);
+                m.setLatLng([awal.lat + (tujuan[0] - awal.lat) * k, awal.lng + (tujuan[1] - awal.lng) * k]);
+                if (k < 1) m._animasi = requestAnimationFrame(langkah);
+            })(t0);
+        }
 
-            if (data.pabrik) {
-                var pb = [data.pabrik.lat, data.pabrik.lng];
-                L.circle(pb, { radius: data.pabrik.radius, color: '#1553b5', weight: 2, fillOpacity: 0.08 }).addTo(lapisan);
-                L.marker(pb, {
-                    icon: L.divIcon({ className: 'pabrik-ikon', html: '<div><i class="fa-solid fa-industry"></i></div>', iconSize: [36, 36], iconAnchor: [18, 18] })
-                }).bindTooltip('<b>' + esc(data.pabrik.nama) + '</b><br>Radius ' + data.pabrik.radius + ' m', { direction: 'top', offset: [0, -16] }).addTo(lapisan);
-                titik.push(pb);
-            }
+        function gambarPabrik() {
+            lapisan.clearLayers();
+            if (!data.pabrik) return;
+            var pb = [data.pabrik.lat, data.pabrik.lng];
+            L.circle(pb, { radius: data.pabrik.radius, color: '#1553b5', weight: 2, fillOpacity: 0.08 }).addTo(lapisan);
+            L.marker(pb, {
+                icon: L.divIcon({ className: 'pabrik-ikon', html: '<div><i class="fa-solid fa-industry"></i></div>', iconSize: [36, 36], iconAnchor: [18, 18] })
+            }).bindTooltip('<b>' + esc(data.pabrik.nama) + '</b><br>Radius ' + data.pabrik.radius + ' m', { direction: 'top', offset: [0, -16] }).addTo(lapisan);
+        }
+
+        function gambar() {
+            var titik = data.pabrik ? [[data.pabrik.lat, data.pabrik.lng]] : [];
+            var ada = {};
 
             data.truk.forEach(function (t) {
                 if (t.lat === null) return;
-                var m = L.marker([t.lat, t.lng], { icon: ikon(t), zIndexOffset: t.pesanan ? 1000 : 0 })
-                    .bindTooltip(info(t), { direction: 'top', className: 'armada-info', opacity: 1 })
-                    .addTo(lapisan);
-                m.on('tooltipopen', function () {
-                    if (layarKecil()) { m.closeTooltip(); tampilPanel(t); }
-                    else aturArah(m);
-                });
-                m.on('click', function () { if (layarKecil()) tampilPanel(t); });
-                marker[t.id] = m;
-                titik.push([t.lat, t.lng]);
+                ada[t.id] = true;
+                var posisi = [t.lat, t.lng];
+                var kunci = JSON.stringify([!!t.pesanan, t.lama, t.status_kode, t.plat]);
+                var m = marker[t.id];
+                if (!m) {
+                    m = L.marker(posisi, { icon: ikon(t), zIndexOffset: t.pesanan ? 1000 : 0 })
+                        .bindTooltip(info(t), { direction: 'top', className: 'armada-info', opacity: 1 })
+                        .addTo(lapisanTruk);
+                    m.on('tooltipopen', function () {
+                        if (layarKecil()) { m.closeTooltip(); tampilPanel(m._truk); }
+                        else aturArah(m);
+                    });
+                    m.on('click', function () { if (layarKecil()) tampilPanel(m._truk); });
+                    marker[t.id] = m;
+                } else {
+                    gerakkan(m, posisi);
+                    if (kunciIkon[t.id] !== kunci) m.setIcon(ikon(t));
+                    m.setTooltipContent(info(t));
+                    m.setZIndexOffset(t.pesanan ? 1000 : 0);
+                }
+                kunciIkon[t.id] = kunci;
+                m._truk = t;
+                titik.push(posisi);
+            });
+
+            // Truk yang tidak ada lagi di data → hapus penandanya
+            Object.keys(marker).forEach(function (id) {
+                if (!ada[id]) { lapisanTruk.removeLayer(marker[id]); delete marker[id]; delete kunciIkon[id]; }
             });
 
             // Pusatkan hanya pertama kali, supaya geseran/zoom admin tidak hilang saat data diperbarui
@@ -253,23 +289,33 @@
         });
         document.getElementById('cari-truk').addEventListener('input', daftar);
 
+        gambarPabrik();
         gambar();
         daftar();
         setTimeout(function () { map.invalidateSize(); }, 200);
 
-        // Perbarui posisi tiap 20 detik (aplikasi supir mengirim lokasi ±1 menit sekali saat truk berjalan)
-        setInterval(function () {
+        // MODE LIVE: selama halaman ini terbuka, HP supir diminta mengirim lokasi tiap 5 detik
+        // dan peta diperbarui tiap 5 detik. Tab disembunyikan → berhenti (hemat kuota & baterai HP supir).
+        var sedangMuat = false;
+        function perbarui() {
+            if (document.hidden || sedangMuat) return;
+            sedangMuat = true;
             fetch(urlData, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (baru) {
                     if (!baru) return;
+                    var pabrikBerubah = JSON.stringify(baru.pabrik) !== JSON.stringify(data.pabrik);
                     data = baru;
+                    if (pabrikBerubah) gambarPabrik();
                     gambar();
                     daftar();
                     document.getElementById('jam-update').textContent = baru.diperbarui;
                 })
-                .catch(function () {});
-        }, 20000);
+                .catch(function () {})
+                .finally(function () { sedangMuat = false; });
+        }
+        setInterval(perbarui, 5000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) perbarui(); });
     });
     </script>
 @endpush

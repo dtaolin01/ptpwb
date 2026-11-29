@@ -64,7 +64,7 @@ class SupirApiController extends Controller
             'token' => $plain,
             'supir' => ['id' => $truck->supir->id, 'nama' => $truck->supir->nama],
             'truck' => ['id' => $truck->id, 'plat' => $truck->plat, 'jenis' => $truck->jenis],
-            'pelacakan' => Pelacakan::untukAplikasi(),
+            'pelacakan' => Pelacakan::untukAplikasi($truck->id),
         ]);
     }
 
@@ -77,7 +77,7 @@ class SupirApiController extends Controller
             'supir'   => ['nama' => $request->attributes->get('supir')->nama],
             'truck'   => ['plat' => $truck->plat, 'jenis' => $truck->jenis],
             'pesanan' => $p ? $this->formatPesanan($p) : null,
-            'pelacakan' => Pelacakan::untukAplikasi(),
+            'pelacakan' => Pelacakan::untukAplikasi($truck->id),
         ]);
     }
 
@@ -139,7 +139,7 @@ class SupirApiController extends Controller
             // (15 menit saat dekat pabrik/tujuan, selain itu 30 menit)
             'interval_menit' => $interval,
             // Pengaturan pelacakan terbaru (diatur admin di website, tanpa perlu update aplikasi)
-            'pelacakan'      => Pelacakan::untukAplikasi(),
+            'pelacakan'      => Pelacakan::untukAplikasi($truck->id),
         ]);
     }
 
