@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Server realtime (folder realtime/, Express + WebSocket) — dipasang otomatis oleh pwb-perbarui
+    'realtime' => [
+        'rahasia'  => env('PWB_REALTIME_SECRET'),
+        'internal' => env('PWB_REALTIME_INTERNAL', 'http://127.0.0.1:3100'),
+        'ws'       => env('PWB_REALTIME_WS'),   // kosong = wss://<APP_URL>/realtime
+    ],
+
 ];

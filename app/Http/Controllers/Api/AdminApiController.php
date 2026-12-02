@@ -199,7 +199,11 @@ class AdminApiController extends Controller
     {
         \App\Support\Live::tandaiSemua();   // peta armada di aplikasi admin terbuka
 
-        return response()->json(app(PetaArmadaController::class)->susun());
+        $peta = app(PetaArmadaController::class)->susun();
+        // Sambungan WebSocket: posisi truk langsung didorong ke aplikasi (null = pakai pembaruan berkala)
+        $peta['realtime'] = \App\Support\Realtime::sambungan('admin:'.request()->attributes->get('admin_token')?->user_id);
+
+        return response()->json($peta);
     }
 
     /* ================================================================== */

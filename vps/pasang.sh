@@ -332,6 +332,9 @@ ufw status | sed 's/^/  /'
 systemctl enable --now fail2ban >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
+bash "$APP_DIR/vps/realtime.sh" || kuning "Server realtime gagal dipasang — website tetap jalan. Ulangi nanti: sudo bash $APP_DIR/vps/realtime.sh"
+
+# ---------------------------------------------------------------------------
 hijau "SELESAI"
 cat <<EOF
 
