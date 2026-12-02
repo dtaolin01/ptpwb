@@ -92,6 +92,7 @@ class SupirApiController extends Controller
 
         $truck = $request->attributes->get('truck');
         $p = $this->pesananAktif($truck);
+        $statusAwal = $p?->status;
 
         // Waktu dari HP dipakai kalau masuk akal (tidak di masa depan / terlalu lama)
         // Epoch dari HP selalu UTC → ubah ke zona waktu website (WITA) sebelum disimpan
@@ -129,6 +130,12 @@ class SupirApiController extends Controller
         });
 
         $p?->refresh();
+
+        // Dorong ke Peta Armada yang sedang terbuka (website & aplikasi Admin) lewat server realtime
+        \App\Support\Realtime::lokasi($truck->id, (float) $data['lat'], (float) $data['lng'], $waktu, isset($data['akurasi']) ? (float) $data['akurasi'] : null);
+        if ($p && $p->status !== $statusAwal) {
+            \App\Support\Realtime::segarkan('status pesanan');
+        }
 
         return response()->json([
             'message'       => 'Lokasi tersimpan.',

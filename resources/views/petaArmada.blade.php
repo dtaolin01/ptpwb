@@ -55,7 +55,7 @@
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#06316b]"></span>Tanpa pesanan</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-slate-400"></span>Lokasi &gt; 30 menit lalu</span>
                 <span class="inline-flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-[#f0cc1b]"></span>Pabrik</span>
-                <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · <span class="font-bold text-green-700"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> LIVE</span> tiap 5 detik</span>
+                <span class="ml-auto text-slate-500">Diperbarui <span id="jam-update">{{ $peta['diperbarui'] }}</span> · <span class="font-bold text-green-700"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> LIVE</span> <span id="mode-live">tiap 5 detik</span></span>
             </div>
             {{-- Tombol titik penting: ketuk → peta menuju titik itu & tampil truk yang sedang di sana --}}
             <div id="chip-titik" class="mb-3 flex flex-wrap gap-2"></div>
@@ -447,9 +447,11 @@
         // MODE LIVE: selama halaman ini terbuka, HP supir diminta mengirim lokasi tiap 5 detik
         // dan peta diperbarui tiap 5 detik. Tab disembunyikan → berhenti (hemat kuota & baterai HP supir).
         var sedangMuat = false;
+        var terakhirMuat = Date.now();
         function perbarui() {
             if (document.hidden || sedangMuat) return;
             sedangMuat = true;
+            terakhirMuat = Date.now();
             fetch(urlData, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (baru) {
@@ -466,8 +468,63 @@
                 .catch(function () {})
                 .finally(function () { sedangMuat = false; });
         }
-        setInterval(perbarui, 5000);
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) perbarui(); });
+        // Tanpa realtime: data lengkap tiap 5 detik. Dengan realtime: posisi truk didorong langsung
+        // oleh server, data lengkap (status pesanan, dll.) cukup tiap 30 detik.
+        setInterval(function () {
+            if (Date.now() - terakhirMuat >= (rtTersambung ? 30000 : 5000) - 200) perbarui();
+        }, 5000);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { putuskanRealtime(); return; }
+            perbarui();
+            sambungRealtime();
+        });
+
+        /* ---------- REALTIME (WebSocket, server Express di VPS) ---------- */
+        var ws = null, rtTersambung = false, jedaUlang = 2000, ulangTimer = null;
+
+        function tandaMode() {
+            document.getElementById('mode-live').textContent = rtTersambung ? 'realtime' : 'tiap 5 detik';
+        }
+
+        function sambungRealtime() {
+            if (ws || document.hidden || !data.realtime || !('WebSocket' in window)) return;
+            clearTimeout(ulangTimer);
+            try {
+                ws = new WebSocket(data.realtime.url + '?token=' + encodeURIComponent(data.realtime.token));
+            } catch (e) { ws = null; return; }
+            ws.onopen = function () { rtTersambung = true; jedaUlang = 2000; tandaMode(); };
+            ws.onmessage = function (e) {
+                var p; try { p = JSON.parse(e.data); } catch (x) { return; }
+                if (p.tipe === 'lokasi' && p.truk) lokasiMasuk(p.truk);
+                else if (p.tipe === 'segarkan') perbarui();
+            };
+            ws.onclose = function () {
+                ws = null; rtTersambung = false; tandaMode();
+                // Sambung ulang bertahap (2 dtk → maks. 30 dtk); token baru ikut data berkala
+                if (!document.hidden) ulangTimer = setTimeout(sambungRealtime, jedaUlang);
+                jedaUlang = Math.min(jedaUlang * 2, 30000);
+            };
+        }
+
+        function putuskanRealtime() {
+            clearTimeout(ulangTimer);
+            if (ws) { ws.onclose = null; ws.close(); ws = null; }
+            rtTersambung = false; tandaMode();
+        }
+
+        var daftarTertunda = null;
+        function lokasiMasuk(k) {
+            var t = data.truk.filter(function (x) { return x.id === k.id; })[0];
+            if (!t) { perbarui(); return; }                       // truk baru → ambil data lengkap
+            if (t.waktu_ms && k.waktu_ms < t.waktu_ms) return;    // titik lama (antrean offline HP)
+            t.lat = k.lat; t.lng = k.lng; t.waktu_ms = k.waktu_ms;
+            t.lama = false; t.waktu_relatif = 'baru saja';
+            gambar();
+            // Daftar truk cukup disegarkan sesekali (hemat tenaga saat banyak truk live)
+            if (!daftarTertunda) daftarTertunda = setTimeout(function () { daftarTertunda = null; daftar(); }, 1000);
+        }
+
+        sambungRealtime();
     });
     </script>
 @endpush

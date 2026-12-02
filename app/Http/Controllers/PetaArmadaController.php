@@ -23,7 +23,7 @@ class PetaArmadaController extends Controller
     {
         \App\Support\Live::tandaiSemua();   // ada yang melihat peta → HP supir kirim tiap 5 detik
 
-        return view('petaArmada', ['peta' => $this->susun()]);
+        return view('petaArmada', ['peta' => $this->denganRealtime($this->susun())]);
     }
 
     /** Dipanggil halaman tiap 5 detik selama peta terbuka (mode live). */
@@ -31,7 +31,15 @@ class PetaArmadaController extends Controller
     {
         \App\Support\Live::tandaiSemua();
 
-        return response()->json($this->susun());
+        return response()->json($this->denganRealtime($this->susun()));
+    }
+
+    /** Sambungan WebSocket ke server realtime (null bila belum dipasang → peta memakai pembaruan berkala). */
+    private function denganRealtime(array $peta): array
+    {
+        $peta['realtime'] = \App\Support\Realtime::sambungan('web:'.auth()->id());
+
+        return $peta;
     }
 
     public function susun(): array
@@ -89,6 +97,7 @@ class PetaArmadaController extends Controller
                 'lng'         => $lng !== null ? (float) $lng : null,
                 'waktu'       => $waktu?->locale('id')->translatedFormat('d M Y, H.i'),
                 'waktu_relatif' => $waktu?->locale('id')->diffForHumans(),
+                'waktu_ms'    => $waktu ? (int) ($waktu->format('U.u') * 1000) : null,
                 'lama'        => $waktu ? $waktu->lt(now()->subMinutes(self::MENIT_LAMA)) : true,
                 'zona'        => $zona,
                 'status_kode' => $t->status,
