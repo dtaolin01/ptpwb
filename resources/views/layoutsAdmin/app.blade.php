@@ -125,10 +125,10 @@
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pwb-navy text-xs text-white">
                         <i class="fa-solid fa-user"></i>
                     </span>
-                    <span class="hidden truncate sm:inline">{{ auth()->user()?->username ?? auth()->user()?->email ?? 'Admin PWB' }}</span>
+                    <a href="{{ route('profile.edit') }}" title="Profil & ganti password" class="hidden truncate hover:underline sm:inline">{{ auth()->user()?->username ?? auth()->user()?->email ?? 'Admin PWB' }}</a>
 
                     {{-- Tombol keluar --}}
-                    <form method="POST" action="{{ route('admin.logout') }}" onsubmit="return confirm('Keluar dari dashboard admin?')">
+                    <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Keluar dari dashboard admin?')">
                         @csrf
                         <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 sm:ml-2">
                             <i class="fa-solid fa-right-from-bracket"></i> Keluar

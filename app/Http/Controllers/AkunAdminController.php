@@ -36,6 +36,24 @@ class AkunAdminController extends Controller
         return back()->with('success', "Akses akun {$user->label} dicabut. Akun langsung keluar dari dashboard.");
     }
 
+    /**
+     * Atur ulang password akun lain (untuk akun tanpa email / email belum aktif).
+     * Password sementara ditampilkan SEKALI ke pemilik untuk diberikan ke pemilik akun,
+     * dan semua sesi akun itu langsung keluar.
+     */
+    public function resetPassword(Request $request, User $user)
+    {
+        abort_if($user->is($request->user()) || $user->isPemilik(), 422, 'Ganti password Anda sendiri lewat menu Profil.');
+
+        $sementara = \Illuminate\Support\Str::password(10, symbols: false);
+        $user->forceFill([
+            'password'       => \Illuminate\Support\Facades\Hash::make($sementara),
+            'remember_token' => \Illuminate\Support\Str::random(60),
+        ])->save();
+
+        return back()->with('success', "Password sementara untuk {$user->label}: {$sementara} — berikan ke pemilik akun, lalu minta ia menggantinya di menu Profil.");
+    }
+
     public function destroy(Request $request, User $user)
     {
         abort_if($user->is($request->user()) || $user->isPemilik(), 422, 'Akun pemilik tidak bisa dihapus.');
