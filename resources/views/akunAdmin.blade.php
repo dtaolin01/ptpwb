@@ -84,6 +84,12 @@
                                                 <i class="fa-solid fa-ban"></i> Cabut Akses
                                             </button>
                                         </form>
+                                        <form method="POST" action="{{ route('akunAdmin.resetPassword', $u) }}" onsubmit="return confirm('Buat password sementara untuk {{ $u->label }}? Password lamanya tidak berlaku lagi.')">
+                                            @csrf
+                                            <button class="inline-flex items-center gap-2 rounded-lg bg-pwb-blue px-3 py-2 text-xs font-bold text-white hover:opacity-90">
+                                                <i class="fa-solid fa-key"></i> Reset Password
+                                            </button>
+                                        </form>
                                         <form method="POST" action="{{ route('akunAdmin.destroy', $u) }}" onsubmit="return confirm('Hapus akun {{ $u->label }}?')">
                                             @csrf @method('DELETE')
                                             <button class="inline-flex items-center gap-2 rounded-lg bg-pwb-red px-3 py-2 text-xs font-bold text-white hover:opacity-90">

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\AkunAdminController;
 use App\Http\Controllers\AplikasiController;
 use App\Http\Controllers\CheckerController;
@@ -59,7 +58,7 @@ Route::get('/unduh/{aplikasi}/{id?}', [AplikasiController::class, 'unduh'])
 |--------------------------------------------------------------------------
 | Belum login -> otomatis diarahkan ke /admin (lihat bootstrap/app.php).
 */
-Route::middleware(['auth', 'disetujui'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'disetujui'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Persetujuan akun admin baru — hanya pemilik website (config app.pemilik = darrentaolin)
@@ -67,6 +66,7 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
         Route::get('/', 'index')->name('akunAdmin');
         Route::post('/{user}/setujui', 'setujui')->name('akunAdmin.setujui');
         Route::post('/{user}/cabut', 'cabut')->name('akunAdmin.cabut');
+        Route::post('/{user}/reset-password', 'resetPassword')->name('akunAdmin.resetPassword');
         Route::delete('/{user}', 'destroy')->name('akunAdmin.destroy');
     });
 
@@ -167,28 +167,4 @@ Route::middleware(['auth', 'disetujui'])->group(function () {
     });
 });
 
-/*
-|--------------------------------------------------------------------------
-| Login / register admin
-|--------------------------------------------------------------------------
-| Hanya bisa dibuka dengan mengetik langsung:
-|   domain/admin            -> Sign In
-|   domain/admin/register   -> Sign Up
-| Tidak ada link/tombol dari halaman publik yang mengarah ke sini.
-*/
-Route::prefix('admin')->name('admin.')->group(function () {
-
-    Route::middleware('guest')->group(function () {
-        Route::get('/', [AuthController::class, 'showLogin'])->name('login');
-        Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
-
-        Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-        Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
-    });
-
-    Route::middleware('auth')->group(function () {
-        // Dashboard admin yang sebenarnya ada di /dashboard
-        Route::redirect('/dashboard', '/dashboard')->name('dashboard');
-        Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    });
-});
+require __DIR__.'/auth.php';

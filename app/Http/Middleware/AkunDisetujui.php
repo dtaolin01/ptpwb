@@ -17,7 +17,7 @@ class AkunDisetujui
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('admin.login')
+            return redirect()->route('login')
                 ->withErrors(['identifier' => 'Akun Anda belum disetujui atau aksesnya sudah dicabut oleh pemilik.']);
         }
 

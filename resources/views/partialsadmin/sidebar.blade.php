@@ -23,6 +23,7 @@
         $menus[] = ['Persetujuan Akun', 'akunAdmin', 'fa-user-shield', ['akunAdmin', 'akunAdmin.*']];
         $akunMenunggu = \App\Models\User::where('disetujui', false)->count();
     }
+    $menus[] = ['Profil Saya', 'profile.edit', 'fa-id-badge', ['profile.edit']];
 @endphp
 
 {{-- Laptop: menempel di kiri. HP/tablet (< 1024px): tersembunyi, dibuka lewat tombol ☰ di header --}}
