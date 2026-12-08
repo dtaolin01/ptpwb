@@ -1,0 +1,19 @@
+/* ===== Halaman Kebijakan Privasi ===== */
+.privasi { background: #f4f7fc; padding: 110px 0 90px; }
+.privasi-inner {
+    max-width: 860px; margin: 0 auto; padding: 48px clamp(22px, 5vw, 64px);
+    background: #fff; border-radius: 18px; box-shadow: 0 10px 40px rgba(10, 37, 88, .07);
+    font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.7; color: #33415c;
+}
+.privasi-label { display: flex; align-items: center; gap: 12px; color: #d32a26; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+.privasi-label span { width: 40px; height: 3px; background: #d32a26; display: block; }
+.privasi h1 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; color: #1453ae; font-size: clamp(36px, 5vw, 56px); line-height: 1; margin: 14px 0 6px; }
+.privasi-tanggal { color: #7a879e; font-size: 14px; margin: 0 0 26px; }
+.privasi h2 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; color: #0a2a6b; font-size: 26px; margin: 38px 0 10px; }
+.privasi h3 { font-size: 17px; color: #0a2a6b; margin: 20px 0 6px; }
+.privasi ul { padding-left: 22px; margin: 0 0 14px; }
+.privasi li { margin-bottom: 8px; }
+.privasi a { color: #1453ae; font-weight: 600; }
+.privasi-kontak { background: #f4f7fc; border-left: 4px solid #1453ae; border-radius: 10px; padding: 16px 20px; }
+.privasi-kontak p { margin: 0 0 8px; }
+@media (max-width: 768px) { .privasi { padding: 90px 12px 60px; } .privasi-inner { padding: 30px 20px; } }
