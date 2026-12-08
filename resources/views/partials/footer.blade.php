@@ -72,7 +72,7 @@
         <div class="pwb-footer-line"></div>
 
         <div class="pwb-footer-bottom">
-            <span>&copy; {{ date('Y') }} PT Putra Wijaya Berjaya. Hak cipta dilindungi.</span>
+            <span>&copy; {{ date('Y') }} PT Putra Wijaya Berjaya. Hak cipta dilindungi. · <a href="{{ route('privasi') }}" style="color:inherit">Kebijakan Privasi</a></span>
             <span>Samarinda, Kalimantan Timur</span>
         </div>
     </div>

@@ -29,6 +29,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PageController::class, 'home'])->name('home');
 Route::get('/services', [ServiceController::class, 'service'])->name('services');
 Route::get('/contact', [ContactController::class, 'contact'])->name('contact');
+// Kebijakan privasi website & aplikasi (URL untuk Google Play Console)
+Route::view('/kebijakan-privasi', 'kebijakanPrivasi')->name('privasi');
+Route::redirect('/privacy-policy', '/kebijakan-privasi');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking');
 
