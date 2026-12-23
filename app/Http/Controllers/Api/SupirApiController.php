@@ -81,6 +81,29 @@ class SupirApiController extends Controller
         ]);
     }
 
+    /** Simpan laporan kondisi HP (paling sering tiap 5 menit, cukup untuk Peta Armada). */
+    private function simpanKondisiHp(Request $request, ?array $kondisi): void
+    {
+        $token = $request->attributes->get('supir_token');
+        if (! $token || ! $kondisi) {
+            return;
+        }
+        $bersih = [];
+        foreach (['izin_latar', 'gps', 'baterai_bebas', 'hemat_daya', 'layanan', 'dibatasi'] as $k) {
+            if (array_key_exists($k, $kondisi)) {
+                $bersih[$k] = filter_var($kondisi[$k], FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+        foreach (['versi', 'hp', 'android', 'sumber'] as $k) {
+            if (isset($kondisi[$k]) && is_scalar($kondisi[$k])) {
+                $bersih[$k] = mb_substr((string) $kondisi[$k], 0, 60);
+            }
+        }
+        if ($bersih !== ($token->kondisi_hp ?? []) || ! $token->kondisi_hp_at || $token->kondisi_hp_at->lt(now()->subMinutes(5))) {
+            $token->forceFill(['kondisi_hp' => $bersih, 'kondisi_hp_at' => now()])->save();
+        }
+    }
+
     public function lokasi(Request $request)
     {
         $data = $request->validate([
@@ -88,7 +111,10 @@ class SupirApiController extends Controller
             'lng'     => ['required', 'numeric', 'between:-180,180'],
             'akurasi' => ['nullable', 'numeric', 'min:0'],
             'waktu'   => ['nullable', 'integer'],          // epoch millis dari HP
+            'kondisi' => ['nullable', 'array'],            // kondisi HP (izin, baterai, GPS) dari aplikasi 4.3.13+
         ]);
+
+        $this->simpanKondisiHp($request, $data['kondisi'] ?? null);
 
         $truck = $request->attributes->get('truck');
         $p = $this->pesananAktif($truck);

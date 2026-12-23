@@ -49,6 +49,14 @@ class PetaArmadaController extends Controller
 
         $trucks = Truck::with('supir')->orderBy('plat')->get();
 
+        // Kondisi HP terbaru tiap truk (dari sesi aplikasi supir yang terakhir dipakai)
+        $hp = \App\Models\SupirToken::whereIn('truck_id', $trucks->pluck('id'))
+            ->whereNotNull('kondisi_hp_at')
+            ->orderByDesc('kondisi_hp_at')
+            ->get()
+            ->unique('truck_id')
+            ->keyBy('truck_id');
+
         // Lokasi terakhir tiap truk
         $lokasi = LokasiTruk::whereIn('truck_id', $trucks->pluck('id'))
             ->orderByDesc('waktu')
@@ -67,7 +75,7 @@ class PetaArmadaController extends Controller
             ->unique('truck_id')
             ->keyBy('truck_id');
 
-        $daftar = $trucks->map(function (Truck $t) use ($lokasi, $pesanan, $pabrik, $atur) {
+        $daftar = $trucks->map(function (Truck $t) use ($lokasi, $pesanan, $pabrik, $atur, $hp) {
             $l = $lokasi->get($t->id);
             $p = $pesanan->get($t->id);
 
@@ -101,6 +109,10 @@ class PetaArmadaController extends Controller
                 'lama'        => $waktu ? $waktu->lt(now()->subMinutes(self::MENIT_LAMA)) : true,
                 'zona'        => $zona,
                 'status_kode' => $t->status,
+                'hp_masalah'  => $hp->get($t->id)?->masalahHp() ?? [],
+                'hp_info'     => ($k = $hp->get($t->id)?->kondisi_hp)
+                    ? trim(($k['hp'] ?? '').' · Android '.($k['android'] ?? '?').' · aplikasi '.($k['versi'] ?? '?'), ' ·')
+                    : null,
                 'pesanan'     => $p ? [
                     'id'        => $p->id,
                     'no_resi'   => $p->no_resi,
