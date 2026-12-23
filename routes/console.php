@@ -99,3 +99,11 @@ Artisan::command('bukti:bersihkan {--bulan=12 : hapus foto yang lebih tua dari s
 })->purpose('Hapus foto bukti pengiriman yang sudah lama');
 
 \Illuminate\Support\Facades\Schedule::command('bukti:bersihkan --bulan=12')->monthly();
+
+// Penjaga pelacakan: bangunkan HP supir yang sedang membawa pesanan tapi lokasinya >15 menit tidak masuk.
+Artisan::command('pelacakan:penjaga', function () {
+    $n = \App\Support\Live::penjaga();
+    $this->info("$n HP supir dibangunkan.");
+})->purpose('Bangunkan HP supir yang lokasinya lama tidak masuk (Firebase)');
+
+\Illuminate\Support\Facades\Schedule::command('pelacakan:penjaga')->everyFiveMinutes()->withoutOverlapping();

@@ -159,6 +159,11 @@
                           '</div>'
                         : '<div class="mt-2 text-slate-400">Tidak ada pesanan aktif</div>') +
                     (t.zona ? '<div class="mt-2 font-bold text-amber-700"><i class="fa-solid fa-industry mr-1"></i>' + esc(t.zona) + '</div>' : '') +
+                    (t.hp_masalah && t.hp_masalah.length
+                        ? '<div class="mt-2 rounded-lg bg-amber-50 p-2 text-[11px] text-amber-800"><b><i class="fa-solid fa-triangle-exclamation mr-1"></i>HP supir perlu dicek:</b>' +
+                              t.hp_masalah.map(function (m) { return '<div>• ' + esc(m) + '</div>'; }).join('') + '</div>'
+                        : '') +
+                    (t.hp_info ? '<div class="mt-1 text-[10px] text-slate-400"><i class="fa-solid fa-mobile-screen mr-1"></i>' + esc(t.hp_info) + '</div>' : '') +
                     '<div class="mt-2 text-[11px] ' + (t.lama ? 'text-red-600' : 'text-slate-400') + '">' +
                         '<i class="fa-regular fa-clock mr-1"></i>Lokasi ' + esc(t.waktu_relatif || '-') + (t.waktu ? ' (' + esc(t.waktu) + ' WITA)' : '') +
                     '</div>' +
@@ -361,7 +366,7 @@
                 if (t.lat === null) return;
                 ada[t.id] = true;
                 var posisi = [t.lat, t.lng];
-                var kunci = JSON.stringify([!!t.pesanan, t.lama, t.status_kode, t.plat]);
+                var kunci = JSON.stringify([!!t.pesanan, t.lama, t.status_kode, t.plat, (t.hp_masalah || []).join("|")]);
                 var m = marker[t.id];
                 if (!m) {
                     m = L.marker(posisi, { icon: ikon(t), zIndexOffset: t.pesanan ? 1000 : 0 })
